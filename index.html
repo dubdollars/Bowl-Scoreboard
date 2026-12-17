@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bowl pool scoreboard</title>
+<meta name="claude:search" content="A live scoreboard for a college football bowl confidence pool. It ranks every entry by points after each game, shows each entry's maximum possible points and odds of finishing in the money, and has a quick view for two tracked entries, a game-by-game list with pool pick splits, and what-if toggles for games not yet played. Tabs switch between two pools.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0b1310);--ink:light-dark(#121814,#e8eee9);--mute:light-dark(#5d6b62,#94a59a);
+--line:light-dark(#e3e8e4,#22302a);--card:light-dark(#f4f6f3,#121d18);
+--field:#0e4d34;--field2:#0a3a27;--chalk:#ffffff;--acc:#ff5b2e;--acc-t:light-dark(#fff0ea,#3a1c12);
+--win:light-dark(#11804f,#4cd391);--loss:light-dark(#c2361a,#ff7b5c);--you:light-dark(#fff4d6,#33290f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+.scroll{overflow-x:auto}
+h1,h2,h3,.num,.tab,.seg button{font-family:"Barlow Condensed",Barlow,sans-serif}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+header{background:var(--field);color:var(--chalk);background-image:repeating-linear-gradient(90deg,transparent 0 calc(10% - 1px),rgba(255,255,255,.09) calc(10% - 1px) 10%)}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding-top:14px}
+.brand{font:600 15px/1 Barlow;opacity:.85;flex:1}
+.tools{display:flex;gap:6px}
+.tbtn{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.35);color:var(--chalk);border-radius:999px;padding:6px 14px;min-height:44px;font-weight:600;font-size:14px}
+.tabs{display:flex;gap:4px;background:rgba(0,0,0,.25);padding:4px;border-radius:999px}
+.tab{background:none;border:0;padding:8px 20px;min-height:44px;border-radius:999px;font-size:18px;font-weight:600;color:var(--chalk);letter-spacing:.02em}
+.tab[aria-selected=true]{background:var(--chalk);color:var(--field)}
+.hero{padding:26px 0 22px}
+.hero h1{font-size:clamp(32px,5.4vw,52px);line-height:1.05;margin:0 0 10px;font-weight:700}
+.hero p{margin:0;opacity:.88;max-width:70ch}
+.board{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px;padding:6px 0 26px}
+.lead{background:rgba(0,0,0,.22);border-radius:14px;padding:14px 16px;display:grid;grid-template-columns:auto 1fr auto;gap:4px 14px;align-items:center}
+.lead .pl{font:700 40px/1 "Barlow Condensed";color:var(--acc)}
+.lead .nm{font-weight:600;font-size:18px}
+.lead .sub{grid-column:2;font-size:14px;opacity:.8}
+.lead .pts{font:700 40px/1 "Barlow Condensed";grid-row:1/3;grid-column:3}
+.lead.you .pl{color:#ffd36b}
+.status{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;padding-bottom:16px;opacity:.9}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#7fe0a8;margin-right:6px;vertical-align:1px}
+.dot.off{background:#bbb}
+nav.bar{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+nav.bar .wrap{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding-top:10px;padding-bottom:10px}
+.seg{display:flex;background:var(--card);border-radius:12px;padding:4px;gap:2px;flex-wrap:wrap}
+.seg button{border:0;background:none;padding:8px 16px;min-height:44px;border-radius:9px;font-size:18px;font-weight:600;color:var(--mute)}
+.seg button[aria-pressed=true]{background:var(--field);color:var(--chalk)}
+.seg button.us[aria-pressed=false]{color:var(--acc)}
+input[type=search]{font:16px Barlow;padding:10px 14px;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);width:min(260px,100%)}
+main{padding:22px 0 40px}
+.banner{background:var(--acc-t);border:1px solid var(--acc);border-radius:12px;padding:10px 14px;margin-bottom:16px;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.btn{border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:8px 14px;min-height:44px;font-weight:600}
+.btn.acc{background:var(--acc);border-color:var(--acc);color:#fff}
+h2{font-size:30px;line-height:1.1;margin:28px 0 6px}
+h2:first-child{margin-top:0}
+.note{color:var(--mute);font-size:14px;margin:0 0 14px}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th{font:600 13px Barlow;color:var(--mute);text-align:right;padding:8px 10px;border-bottom:2px solid var(--line);white-space:nowrap}
+td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:nth-child(2),td:nth-child(2){text-align:left;width:40%}
+td.pl{font:700 20px "Barlow Condensed";text-align:left;color:var(--mute)}
+th:first-child{text-align:left}
+td .bigp{font:700 21px "Barlow Condensed"}
+tr.row{cursor:pointer}
+tr.row:hover td{background:var(--card)}
+tr.you td{background:var(--you)}
+tr.money td.pl{color:var(--acc)}
+.tag{display:inline-block;font:600 12px Barlow;padding:1px 7px;border-radius:999px;background:var(--acc);color:#fff;margin-left:6px;vertical-align:2px}
+.tag.g{background:var(--field)}
+.tag.m{background:var(--card);color:var(--mute);border:1px solid var(--line)}
+.cutline td{border-bottom:2px dashed var(--acc)}
+.chips{display:flex;flex-wrap:wrap;gap:4px;padding:10px 0;white-space:normal}
+.chip{font:600 12px Barlow;padding:3px 6px;border-radius:6px;background:var(--card);border:1px solid var(--line);white-space:nowrap}
+.chip.w{background:var(--win);color:#fff;border-color:var(--win)}
+.chip.l{background:transparent;color:var(--loss);border-color:var(--loss);text-decoration:line-through}
+.detail td{text-align:left;background:var(--card);white-space:normal}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:16px}
+.card{background:var(--card);border-radius:16px;padding:18px 20px;border-top:6px solid var(--field)}
+.card.f{border-top-color:var(--acc)}
+.card h3{font-size:28px;margin:0;line-height:1.1}
+.card .alias{color:var(--mute);font-size:14px;margin-bottom:12px}
+.place{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.place .num{font-size:64px;font-weight:700;line-height:.9}
+.place .of{color:var(--mute)}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 10px}
+.stat .num{font-size:28px;font-weight:700;line-height:1}
+.stat .lb{font-size:13px;color:var(--mute);line-height:1.25}
+.meter{height:10px;border-radius:5px;background:var(--line);overflow:hidden;margin-top:14px}
+.meter i{display:block;height:100%;background:var(--field)}
+.card.f .meter i{background:var(--acc)}
+.meterlb{display:flex;justify-content:space-between;font-size:13px;color:var(--mute);margin-top:4px}
+.root{display:grid;gap:8px}
+.rg{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) minmax(0,1fr);gap:8px 12px;align-items:center;padding:10px 12px;border-radius:12px;background:var(--card)}
+.rg .gm{font-weight:600;line-height:1.25}
+.rg .gm small{display:block;font-weight:400;color:var(--mute);font-size:13px}
+.rg .who{font-size:14px;line-height:1.3}
+.rg .who b{font-family:"Barlow Condensed";font-size:18px}
+.rg .who .sw{display:block;height:6px;border-radius:3px;background:var(--field);margin-top:4px}
+.rg .who.f .sw{background:var(--acc)}
+.rg.h{background:transparent;padding-top:0;padding-bottom:0;font-size:13px;color:var(--mute)}
+.day{font:700 22px "Barlow Condensed";margin:22px 0 8px;color:var(--mute)}
+.game{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) auto;gap:10px 16px;align-items:center;padding:12px 14px;border-radius:14px;background:var(--card);margin-bottom:8px}
+.game .meta{font-size:13px;color:var(--mute)}
+.teams{display:grid;gap:2px}
+.tm{display:flex;justify-content:space-between;gap:10px;font-weight:500}
+.tm b{font:700 20px "Barlow Condensed"}
+.tm.won{font-weight:700}
+.tm.won::before{content:"";width:0;height:0;border:6px solid transparent;border-left-color:var(--acc);margin:6px -4px 0 -14px;position:absolute}
+.tm{position:relative}
+.split{font-size:13px;color:var(--mute)}
+.bar2{display:flex;height:8px;border-radius:4px;overflow:hidden;margin:4px 0}
+.bar2 i{background:var(--field)}.bar2 u{background:var(--acc);flex:1}
+.ours{display:flex;flex-direction:column;gap:4px;font-size:14px}
+.ours span{white-space:nowrap}
+.ok{color:var(--win);font-weight:700}.no{color:var(--loss);font-weight:700}
+.wi{display:flex;gap:4px;margin-top:6px;flex-wrap:wrap}
+.wi button{border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:4px 10px;min-height:36px;font-size:13px;font-weight:600}
+.wi button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+.live{color:var(--acc);font-weight:700}
+.empty{padding:50px 0;text-align:center;max-width:60ch;margin:0 auto}
+.empty h2{font-size:36px}
+details{margin-top:36px;border-top:1px solid var(--line);padding-top:14px}
+summary{cursor:pointer;font-weight:600}
+details ul{color:var(--mute);font-size:15px}
+.admin{display:none}
+body.edit .admin{display:flex}
+.admin input{width:56px;font:16px Barlow;padding:6px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+#msg{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-weight:600;display:none;z-index:9}
+@media(max-width:700px){.game{grid-template-columns:minmax(0,1fr)}.rg{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.rg .gm{grid-column:1/-1}.rg.h .gm{display:none}.place .num{font-size:52px}}
+@media(max-width:600px){table{font-size:14px}th,td{padding:8px 6px}.hide-s{display:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+ <div class="wrap">
+  <div class="top">
+   <div class="brand">Bowl pool scoreboard 2026–27</div>
+   <div class="tools"><button class="tbtn" id="fsbtn">Full screen</button></div>
+   <div class="tabs" role="tablist">
+    <button class="tab" role="tab" id="tab-hunt" aria-selected="true">Hunt pool</button>
+    <button class="tab" role="tab" id="tab-holiday" aria-selected="false">Holiday pool</button>
+   </div>
+  </div>
+  <div id="hero" class="hero"><h1>Loading the Hunt pool…</h1></div>
+ </div>
+</header>
+<div id="hunt">
+ <nav class="bar"><div class="wrap">
+  <div class="seg" role="group" aria-label="View">
+   <button id="v-all" aria-pressed="true">Standings</button>
+   <button id="v-us" class="us" aria-pressed="false">Elliott &amp; Frank</button>
+   <button id="v-games" aria-pressed="false">Games</button>
+  </div>
+  <input type="search" id="q" placeholder="Find an entry" aria-label="Find an entry">
+ </div></nav>
+ <main class="wrap">
+  <div id="wibar"></div>
+  <section id="sec-all"></section>
+  <section id="sec-us" hidden></section>
+  <section id="sec-games" hidden></section>
+  <details>
+   <summary>How this scoreboard works</summary>
+   <ul id="notes"></ul>
+  </details>
+ </main>
+</div>
+<div id="holiday" hidden>
+ <main class="wrap"><div class="empty">
+  <h2>Holiday pool picks aren't in yet</h2>
+  <p>Once the Holiday pool's full picks sheet is out, this tab fills in the same way as the Hunt pool: live standings, Elliott and Frank's places, and max possible points. Remember this pool is scored against the spread, so it will track covers rather than straight-up wins.</p>
+ </div></main>
+</div>
+<div id="msg" role="status"></div>
+
+<script type="application/json" id="pool-data">{"games":[{"n":1,"a":"Kennesaw State","b":"Tulsa","bowl":"Salute to Veterans","date":"2026-12-15","t":"17:30","tv":"ESPN","pA":0.32},{"n":2,"a":"North Texas","b":"Buffalo","bowl":"Frisco Football Classic","date":"2026-12-15","t":"21:00","tv":"ESPN","pA":0.78},{"n":3,"a":"Fresno State","b":"South Alabama","bowl":"San Juan","date":"2026-12-16","t":"19:30","tv":"CBSSN","pA":0.62},{"n":4,"a":"UConn","b":"Florida Atlantic","bowl":"Boca Raton","date":"2026-12-18","t":"11:00","tv":"ESPN","pA":0.55},{"n":5,"a":"Cincinnati","b":"Alabama","bowl":"Gasparilla","date":"2026-12-18","t":"14:30","tv":"ESPN","pA":0.17},{"n":6,"a":"Indiana","b":"BYU","bowl":"CFP 1st Rd (at BYU)","date":"2026-12-18","t":"20:00","tv":"ESPN","pA":0.48},{"n":7,"a":"Iowa","b":"Tennessee","bowl":"CFP 1st Rd (at Tenn.)","date":"2026-12-19","t":"12:00","tv":"ABC/ESPN","pA":0.36},{"n":8,"a":"Boise State","b":"Texas","bowl":"CFP 1st Rd (at Texas)","date":"2026-12-19","t":"15:30","tv":"TNT/truTV","pA":0.11},{"n":9,"a":"Texas Tech","b":"Miami","bowl":"CFP 1st Rd (at Miami)","date":"2026-12-19","t":"19:30","tv":"TNT/truTV","pA":0.3},{"n":10,"a":"App State","b":"Middle Tennessee","bowl":"Myrtle Beach","date":"2026-12-21","t":"11:00","tv":"ESPN","pA":0.65},{"n":11,"a":"Western Michigan","b":"Texas State","bowl":"Famous Idaho Potato","date":"2026-12-21","t":"14:30","tv":"ESPN","pA":0.23},{"n":12,"a":"Delaware","b":"Miami (OH)","bowl":"Puerto Rico","date":"2026-12-22","t":"13:30","tv":"ESPN","pA":0.56},{"n":13,"a":"Toledo","b":"Georgia Southern","bowl":"Cure","date":"2026-12-22","t":"17:00","tv":"ESPN","pA":0.29},{"n":14,"a":"Arizona State","b":"Washington","bowl":"Independence","date":"2026-12-22","t":"20:30","tv":"ESPN","pA":0.33},{"n":15,"a":"Louisiana","b":"Jacksonville State","bowl":"New Orleans","date":"2026-12-23","t":"14:00","tv":"ESPN","pA":0.54},{"n":16,"a":"UTSA","b":"Air Force","bowl":"Armed Forces","date":"2026-12-23","t":"17:30","tv":"ESPN","pA":0.32},{"n":17,"a":"Stanford","b":"Oregon State","bowl":"Poinsettia","date":"2026-12-23","t":"19:30","tv":"CW","pA":0.46},{"n":18,"a":"Liberty","b":"New Mexico","bowl":"Frisco Bowl","date":"2026-12-23","t":"21:00","tv":"ESPN","pA":0.58},{"n":19,"a":"Wyoming","b":"Tulane","bowl":"New Mexico","date":"2026-12-24","t":"14:30","tv":"ESPN","pA":0.55},{"n":20,"a":"San Diego State","b":"UNLV","bowl":"Hawai'i","date":"2026-12-24","t":"19:00","tv":"ESPN","pA":0.45},{"n":21,"a":"Virginia","b":"Northwestern","bowl":"Pinstripe","date":"2026-12-26","t":"12:00","tv":"ABC","pA":0.5},{"n":22,"a":"James Madison","b":"Pittsburgh","bowl":"Fenway","date":"2026-12-26","t":"14:00","tv":"ESPN","pA":0.63},{"n":23,"a":"Illinois","b":"North Carolina","bowl":"Duke's Mayo","date":"2026-12-26","t":"15:30","tv":"ABC","pA":0.33},{"n":24,"a":"Marshall","b":"Central Michigan","bowl":"68 Ventures","date":"2026-12-26","t":"17:30","tv":"ESPN","pA":0.56},{"n":25,"a":"Minnesota","b":"UCF","bowl":"Cactus","date":"2026-12-26","t":"19:30","tv":"ABC","pA":0.4},{"n":26,"a":"Army","b":"Virginia Tech","bowl":"Military","date":"2026-12-28","t":"14:00","tv":"ESPN","pA":0.39},{"n":27,"a":"Duke","b":"Arizona","bowl":"Holiday","date":"2026-12-28","t":"17:00","tv":"CW","pA":0.35},{"n":28,"a":"East Carolina","b":"South Carolina","bowl":"Birmingham","date":"2026-12-29","t":"14:00","tv":"ESPN","pA":0.2},{"n":29,"a":"Oklahoma State","b":"Clemson","bowl":"Pop-Tarts","date":"2026-12-29","t":"17:30","tv":"ESPN","pA":0.43},{"n":30,"a":"Houston","b":"Oregon","bowl":"Alamo","date":"2026-12-29","t":"21:00","tv":"ESPN","pA":0.38},{"n":31,"a":"Louisville","b":"Auburn","bowl":"Gator","date":"2026-12-30","t":"11:30","tv":"ESPN","pA":0.27},{"n":32,"a":"Penn State","b":"Kentucky","bowl":"Music City","date":"2026-12-30","t":"15:00","tv":"ESPN","pA":0.42},{"n":33,"a":"Florida","b":"Nebraska","bowl":"ReliaQuest","date":"2026-12-31","t":"12:00","tv":"ESPN","pA":0.59},{"n":34,"a":"SMU","b":"UCLA","bowl":"Sun","date":"2026-12-31","t":"14:00","tv":"CBS","pA":0.37},{"n":35,"a":"USC","b":"Ole Miss","bowl":"Las Vegas","date":"2026-12-31","t":"15:45","tv":"ESPN","pA":0.5},{"n":36,"a":"Baylor","b":"Missouri","bowl":"Texas","date":"2026-12-31","t":"19:30","tv":"ESPN","pA":0.41},{"n":37,"a":"Oklahoma","b":"Wisconsin","bowl":"Citrus","date":"2027-01-02","t":"12:00","tv":"ABC","pA":0.64},{"n":38,"a":"Memphis","b":"Louisiana Tech","bowl":"First Responder","date":"2027-01-02","t":"15:30","tv":"ABC","pA":0.62},{"n":39,"a":"Ohio","b":"North Dakota State","bowl":"Arizona","date":"2027-01-02","t":"16:30","tv":"CW","pA":0.22},{"n":40,"a":"Iowa State","b":"LSU","bowl":"Liberty","date":"2027-01-02","t":"19:30","tv":"ABC","pA":0.33}],"entries":[{"id":33,"name":"J Toom #1","paid":"PAID","p":"BAAABABBBABBABBBABABBAAAABABBBABBBABBABB","c":[40,39,38,37,36,35,34,33,1,31,30,29,28,27,26,25,24,23,22,21,20,19,18,17,16,15,14,13,12,11,10,9,8,7,6,5,4,3,2,32],"tb":48},{"id":34,"name":"JDub96","paid":"","p":"BAAABBABBABAABBBBABABBABABABABBBBABBAAAB","c":[40,39,38,10,37,36,35,34,33,32,31,30,29,28,27,26,25,24,9,8,7,6,5,4,18,17,16,3,23,19,20,11,21,12,14,13,15,2,1,22],"tb":59},{"id":23,"name":"Second Income-2","paid":"PAID","p":"BAABBABBBABBBABBABBBBBBABBABBBAABABBAABB","c":[35,37,33,6,39,13,28,40,32,23,34,19,31,5,10,30,9,8,18,17,12,4,27,16,22,21,2,38,15,24,1,20,3,26,11,14,25,7,36,29],"tb":55},{"id":49,"name":"Sydney","paid":"","p":"BAABBBBBBABBBBBBBBBABAABABBBBBBBBBAAABBB","c":[36,35,34,33,32,37,38,40,39,31,30,29,28,27,26,25,24,23,22,21,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20],"tb":45},{"id":10,"name":"Second Income-1","paid":"PAID","p":"BAAABBBBBABBBBABBABBAABABBBBBBBAAAABABBB","c":[35,37,32,21,39,3,27,40,31,20,34,13,30,19,12,29,11,10,9,8,2,18,26,7,17,16,25,38,6,22,33,15,14,24,1,5,23,4,36,28],"tb":55},{"id":50,"name":"Sarge","paid":"PAID","p":"BAAABBBBBABBBBBBBAABBBBABBBBBBBBABABABBB","c":[33,37,27,18,39,4,23,40,32,15,34,11,29,20,2,28,3,7,17,13,1,10,25,9,19,16,26,38,12,22,5,21,14,24,6,35,30,8,36,31],"tb":65},{"id":8,"name":"Uncle Timmy","paid":"PAID","p":"BAAABBBBBABBBAABAAABAAAAABBABABABAABAABB","c":[32,34,31,16,35,3,11,39,18,21,33,2,30,1,17,24,13,23,14,22,10,40,9,25,29,5,19,8,15,6,20,4,7,28,26,27,38,12,37,36],"tb":46},{"id":39,"name":"Kyle","paid":"","p":"BAAABBBBBABABBABBAABBABABBBBBBBBABABABBB","c":[31,38,26,15,39,6,25,40,30,13,35,11,33,24,9,32,7,12,10,8,4,17,29,5,18,19,23,37,2,21,34,14,16,27,1,20,22,3,36,28],"tb":49},{"id":19,"name":"J Hill","paid":"PAID","p":"BAAABBBBBABBBBBBBAABAABBBABBBBABABBBAABB","c":[31,36,27,25,39,8,23,40,30,26,34,12,32,29,6,33,10,21,11,7,9,22,28,4,20,3,35,38,24,37,2,1,13,17,14,18,19,16,5,15],"tb":68},{"id":21,"name":"Sabrina","paid":"","p":"BAABBBBBBABBBBBBBBBABAABABBBBBBBBBAAABBB","c":[27,40,26,14,39,36,35,38,37,13,34,12,21,33,11,32,22,3,2,1,4,17,5,10,16,15,23,31,18,24,25,30,9,20,19,8,7,6,29,28],"tb":45},{"id":48,"name":"Middle Finger","paid":"PAID","p":"BAAABBBBBABBABAABBABBABABBBBABBBBBABAABB","c":[34,35,22,33,40,1,2,39,29,21,38,10,4,20,6,3,19,7,8,23,24,25,26,5,27,18,28,37,11,32,17,16,13,12,9,15,31,14,36,30],"tb":51},{"id":9,"name":"Josh H #1","paid":"","p":"BAAABBBBBABBBBBBAAABAABABBBBABBBABABABBB","c":[24,36,26,16,39,11,20,40,32,14,35,6,30,25,5,31,3,17,4,2,1,10,33,9,23,15,28,29,12,21,37,19,18,27,13,7,22,8,38,34],"tb":51},{"id":16,"name":"Larry","paid":"","p":"BAAABBBBBABABBABBAABBABABBBBBBBBABABAABB","c":[29,36,20,12,38,3,23,40,33,21,37,10,32,27,5,28,4,16,6,7,2,24,31,14,19,11,25,39,15,18,34,9,13,26,1,8,22,17,35,30],"tb":51},{"id":24,"name":"R Hagen #1","paid":"","p":"BAAABABBBABABBABBAABBABABBBBBBBBABABAABB","c":[27,36,20,8,39,1,21,40,32,25,35,11,33,31,7,30,5,14,9,4,2,24,29,6,18,17,26,38,12,19,34,15,13,22,3,16,23,10,37,28],"tb":47},{"id":25,"name":"K Hott #2","paid":"","p":"BABBBABBBAABABABBBBABAABABBBBBBBAABBBBAB","c":[40,39,38,37,36,35,34,33,32,31,1,2,3,4,5,6,7,8,9,10,30,29,28,27,26,25,24,23,22,21,11,12,13,14,15,16,17,18,19,20],"tb":48},{"id":27,"name":"Larry H","paid":"","p":"BABABABBBBBBBBBBABABAABABABBAABBABABABBB","c":[40,39,1,38,37,2,3,4,5,6,36,35,34,33,7,8,9,10,32,31,11,30,12,29,28,13,27,26,14,25,24,23,15,16,22,17,21,18,20,19],"tb":47},{"id":22,"name":"Brian Rohr","paid":"","p":"AAAABAABBABBBBABBBAAAAAAABBBABBABBBABBAA","c":[40,39,38,37,36,35,34,33,32,31,30,29,28,27,26,25,24,23,22,21,20,19,18,17,16,15,14,13,12,11,10,9,8,7,6,5,4,3,2,1],"tb":47},{"id":28,"name":"K Wilson","paid":"PAID","p":"BAABBABBBABBBBABBBAAABBABABBABBBABBBAABB","c":[20,37,18,2,38,1,22,40,32,27,36,3,33,28,4,34,5,6,7,8,9,10,31,23,19,11,25,39,12,13,30,24,17,26,14,15,21,16,35,29],"tb":53},{"id":47,"name":"M Oller","paid":"","p":"BABABBBBBABABBABABAABABBABBBABBBBBBBBABA","c":[38,37,27,26,39,25,36,40,24,23,22,21,35,20,19,18,1,2,34,3,4,5,33,6,32,7,8,31,9,10,11,30,12,13,29,14,15,16,28,17],"tb":48},{"id":40,"name":"Elliot W","paid":"PAID","p":"BAABBBBBBABABBABBAABBABBBBBBBBBBBBBAAABB","c":[25,32,17,4,35,9,24,40,26,22,39,16,31,30,3,34,5,8,10,1,7,28,33,6,14,11,23,38,13,15,37,19,18,27,2,20,29,12,36,21],"tb":44},{"id":1,"name":"M Drazga","paid":"PAID","p":"BAAABBBBBABBBBABBAABAABABBBBBBBBABABAABB","c":[36,25,11,12,39,7,31,40,34,27,35,21,1,26,5,32,19,8,28,22,4,18,2,17,3,10,33,38,16,6,9,29,15,30,14,23,24,20,37,13],"tb":35},{"id":2,"name":"Second Income-3","paid":"PAID","p":"AAAABBABAABBABABBAABAABAAABBABBBAAABABBB","c":[1,37,33,25,39,12,4,40,3,24,35,20,2,23,19,32,18,17,9,16,11,22,30,15,7,6,29,38,8,26,34,5,21,28,10,14,27,13,36,31],"tb":55},{"id":38,"name":"Savannah","paid":"","p":"BABABBBBBBBAABABBAABABBABABBABBBAAABBABB","c":[27,40,26,14,39,36,35,38,37,13,34,12,21,33,11,32,22,3,2,1,4,17,5,10,16,15,23,31,18,24,25,30,9,20,19,8,7,6,29,28],"tb":45},{"id":29,"name":"B Pederson #1","paid":"PAID","p":"BAAABABBBABBBBABBAABAABABABBBBBBABABABBB","c":[24,33,9,5,38,8,17,40,6,12,35,13,25,32,7,1,16,4,18,19,10,31,20,21,22,2,30,39,14,28,37,29,23,26,11,3,27,15,36,34],"tb":49},{"id":14,"name":"Frank W","paid":"PAID","p":"BAAABBBBBABABBABAAABBABBBBBBBABBBBBBBABB","c":[22,32,10,6,40,11,17,39,30,19,37,14,31,27,5,35,1,7,26,4,8,29,36,2,21,15,28,33,13,18,34,20,9,23,3,24,16,12,38,25],"tb":41},{"id":15,"name":"Coach Bob","paid":"PAID","p":"AAAABAAABABAABABBABBABBBBAABBBBBBBBBAABB","c":[26,35,23,27,40,2,1,22,21,7,38,20,32,13,14,28,3,36,6,4,12,5,31,11,10,19,8,30,29,9,34,37,25,15,16,33,17,18,39,24],"tb":49},{"id":30,"name":"Da' Hat #1","paid":"PAID","p":"BBAABBBBAABABBABBBABBABABBBBBBBBABBAAABB","c":[30,38,27,3,40,2,23,39,1,21,36,20,32,29,22,33,19,14,15,16,13,17,18,11,12,4,28,37,6,24,34,10,7,26,5,9,25,8,35,31],"tb":51},{"id":4,"name":"Da' Hat #2","paid":"PAID","p":"BBAABBBBAABBBBABBBABAABABBBBBBBBBBBABABB","c":[30,38,27,3,40,2,23,39,1,9,36,32,20,29,22,33,19,14,15,16,13,17,18,11,12,4,28,37,6,24,34,10,7,5,26,8,25,21,35,31],"tb":57},{"id":43,"name":"B Pederson #2","paid":"PAID","p":"BABBBBBBBABBBBBAABABBABABBBBABBBABAAABBB","c":[22,34,7,6,39,8,14,40,16,17,37,18,27,36,4,3,9,10,25,26,5,24,21,20,19,2,33,38,11,30,31,32,23,15,13,1,28,12,35,29],"tb":49},{"id":5,"name":"Dave B","paid":"PAID","p":"BABBBBBBBABBBBBAABABBABABBBBABBBABAAABBB","c":[22,34,7,6,39,8,14,40,16,17,37,18,27,36,4,3,9,10,25,26,5,24,21,20,19,2,33,38,11,30,31,32,23,15,13,1,28,12,35,29],"tb":null},{"id":41,"name":"D F B","paid":"","p":"BAABBAABBBBABBABBAABBABBABBBBBBBAABAAABB","c":[17,31,7,21,41,24,5,38,35,4,33,8,3,37,23,39,20,18,9,15,13,10,27,6,1,29,11,2,16,25,36,22,28,30,19,26,12,14,34,40],"tb":55},{"id":31,"name":"E Mohan","paid":"","p":"BBAABABBBABBBBBBBAABBABABBBBABBBABABABBB","c":[29,15,26,19,38,13,24,40,28,22,30,11,27,23,8,31,10,9,17,12,5,7,18,6,16,20,25,37,14,33,34,21,2,3,32,1,35,4,39,36],"tb":51},{"id":3,"name":"Easy Money #1","paid":"PAID","p":"AABBBBABBBBABBABBBAABABAAABBAABBABAAAABB","c":[32,40,19,4,37,18,24,39,34,5,38,16,31,26,7,30,21,11,15,6,9,25,29,8,17,10,27,35,20,3,28,14,13,22,2,1,23,12,36,33],"tb":48},{"id":35,"name":"Easy Money #2","paid":"PAID","p":"AABBBAABBBBAABBBAAABBABAAABBAABBABAAAABB","c":[40,39,38,37,36,35,34,33,32,31,30,29,28,27,26,25,24,23,22,21,20,19,18,17,16,15,14,13,12,11,10,9,8,7,6,5,4,3,2,1],"tb":48},{"id":52,"name":"Rockin' Robert II","paid":"PAID","p":"AABBBABBBAABABABBAABBBBBAABBABBAAABBABBB","c":[36,35,34,33,32,37,38,39,40,31,1,30,29,28,27,26,25,24,23,22,21,20,19,18,17,16,15,14,13,12,11,10,9,8,7,6,5,4,3,2],"tb":41},{"id":37,"name":"Easy Money #4","paid":"PAID","p":"AABBBABBBBBAABBBAAABBABAAABBBBBABBAAAABB","c":[25,33,26,8,39,22,34,40,35,21,36,15,23,32,20,28,16,2,3,9,13,19,27,11,12,4,31,38,18,5,24,1,10,17,6,7,30,14,37,29],"tb":48},{"id":36,"name":"D R H #1","paid":"Free","p":"BAABBAABABABABABBBBABAAAAABBABABBBBBBBBA","c":[29,1,2,4,39,15,26,40,30,5,36,19,31,21,12,32,16,8,6,22,13,7,27,9,17,23,33,38,14,24,18,25,10,28,11,35,3,20,37,34],"tb":45},{"id":44,"name":"D R H #2","paid":"Free","p":"BAAABBBBBABBBBABBAABAABABBBBABBBABABABBB","c":[29,1,2,4,39,15,26,40,30,5,36,19,31,21,12,32,16,8,6,22,13,7,27,9,17,23,33,38,14,24,18,25,10,28,11,35,3,20,37,34],"tb":47},{"id":7,"name":"SHMIL","paid":"","p":"BABABAABBBBBBBBBABABAABBBABBAABBABABABBB","c":[15,10,34,13,27,37,8,32,14,28,1,4,6,39,36,35,23,30,12,22,31,29,25,20,33,11,26,5,19,2,16,3,7,17,38,40,24,9,18,21],"tb":52},{"id":6,"name":"Otis","paid":"PAID","p":"BBAABAABBAABAAABAAAABBBBAABBBBBAABAABBAA","c":[12,35,11,23,37,40,13,39,9,10,38,34,22,29,7,16,21,8,17,6,2,3,28,5,4,30,20,27,25,26,33,1,31,36,32,24,18,14,15,19],"tb":62},{"id":11,"name":"The Transporter","paid":"","p":"AABBBABBBBBBBBABBAABBABBAABBBBBBBBBBBBBB","c":[11,18,16,17,39,30,29,35,33,15,27,14,32,26,13,12,25,10,9,8,24,7,6,23,28,5,37,36,4,31,34,22,3,2,21,20,1,19,40,38],"tb":50},{"id":12,"name":"Josh H #2","paid":"","p":"AAAABAABBABBBBBBAAABABBABABBBABBABBBABBB","c":[17,35,27,20,39,2,16,40,31,18,34,11,29,26,9,32,7,19,8,6,1,14,33,13,23,15,30,25,5,4,37,22,21,28,3,10,24,12,38,36],"tb":44},{"id":13,"name":"Kujo","paid":"PAID","p":"ABAAABBBBABAAABBAAABBBBABABBABABABAAAABB","c":[32,37,7,21,6,26,17,38,33,8,34,9,27,35,36,10,22,18,30,5,23,19,31,4,25,3,20,40,16,39,2,24,29,1,15,28,14,13,12,11],"tb":41},{"id":32,"name":"Frank F","paid":"PAID","p":"BAAABAABBABBABBBBAAABAABAABBABBABBAAABBA","c":[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40],"tb":48},{"id":17,"name":"J Toom #2","paid":"PAID","p":"BAAABABBBABBABBBABABBAAAABABBBABBBABBABB","c":[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40],"tb":45},{"id":18,"name":"BXR Rohr","paid":"","p":"AAAABAABBABABBBBBBBBAAAAABBBABBABBBABBBB","c":[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40],"tb":47},{"id":20,"name":"J Smolinski","paid":"","p":"BBBABABBABAAAABBABBBABABAAABAABAABAABBAB","c":[4,15,6,8,5,3,9,10,1,2,7,12,11,13,14,17,16,19,20,18,23,21,22,26,25,28,24,32,30,29,31,34,33,38,35,37,36,27,40,39],"tb":50},{"id":45,"name":"Rockin' Robert I","paid":"PAID","p":"AABBBABBBAABABABBAABBBBBAABBABBAAABBABBB","c":[2,3,4,5,6,40,39,38,37,7,1,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36],"tb":58},{"id":46,"name":"Bong","paid":"","p":"AABBAABBBAABAABBAABABABAABBBABABBABAAABB","c":[1,2,3,4,5,6,7,8,9,10,20,19,18,17,16,15,14,13,12,11,21,22,23,24,25,26,27,28,29,30,40,39,38,37,36,35,34,33,32,31],"tb":48},{"id":26,"name":"K Hott #1","paid":"","p":"BBBABBABAAABABBBAAABBAAABABBBBAAAAAABBAB","c":[1,2,3,4,5,6,7,8,9,10,40,39,38,37,36,35,34,33,32,31,11,12,13,14,15,16,17,19,20,30,29,28,27,26,25,24,23,22,21,18],"tb":58},{"id":42,"name":"D R H #3","paid":"PAID","p":"ABBBAAAAABAAAABAABBABBABAAAABAAABABABAAA","c":[29,20,19,17,39,6,26,40,30,16,36,2,31,21,9,32,5,13,15,22,8,14,27,12,4,23,33,38,7,24,3,25,11,28,10,35,18,1,37,34],"tb":49},{"id":51,"name":"Easy Money #3","paid":"PAID","p":"ABBABBBBBBBABBBBBAAAAABAABBBABBABABABABB","c":[30,38,23,21,40,22,24,39,33,12,36,2,32,28,9,31,8,19,1,13,20,27,25,3,17,11,29,35,16,10,26,15,14,18,5,4,6,7,37,34],"tb":48}],"seed":{"1":{"w":"B","sa":23,"sb":29,"st":"final"},"2":{"w":"A","sa":44,"sb":35,"st":"final"},"3":{"w":"A","sa":38,"sb":7,"st":"final"}}}</script>
+<script>
+{
+const D=JSON.parse(document.getElementById('pool-data').textContent);
+const G=D.games,E=D.entries,N=E.length,NG=G.length;
+const FOCUS=[{name:'Elliot W',label:'Elliott',cls:''},{name:'Frank W',label:'Frank',cls:'f'}];
+const FI=FOCUS.map(f=>E.findIndex(e=>e.name===f.name));
+const PRIZE={1:200,2:150,3:100,4:40},LASTP=10,SUN=34,SUN_TOT=48.5,SIMS=6000;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ord=n=>n+(['th','st','nd','rd'][(n%100-20)%10]||['th','st','nd','rd'][n%100]||'th');
+const pct=x=>x<0.005&&x>0?'<1%':x>0.995&&x<1?'>99%':Math.round(x*100)+'%';
+const money=x=>'$'+(x>=10?Math.round(x):x.toFixed(2));
+const DAYS=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+G.forEach(g=>{const[y,m,d]=g.date.split('-').map(Number),[h,mi]=g.t.split(':').map(Number);
+ g.ko=Date.UTC(y,m-1,d,h+5,mi);g.day=DAYS[new Date(Date.UTC(y,m-1,d)).getUTCDay()]+' '+MON[m-1]+' '+d;
+ g.time=((h+11)%12+1)+':'+String(mi).padStart(2,'0')+(h<12?' AM':' PM')+' ET'});
+const pick=E.map(e=>Uint8Array.from(e.p,ch=>ch==='A'?1:0));
+let live={},updatedAt=null,dbOk=false,db=null;
+let whatIf={},view='all',q='',open=new Set(),sim=null,simKey='';
+try{const v=localStorage.getItem('hunt-view');if(v)view=v}catch(e){}
+
+function results(){const r={...D.seed};for(const k in live)if(live[k])r[k]=live[k];return r}
+function winners(){const R=results();return G.map(g=>whatIf[g.n]||(R[g.n]&&R[g.n].st==='final'?R[g.n].w:null))}
+
+function compute(W){
+ const rows=E.map((e,k)=>{let pts=0,cor=0,lost=0,rem=0;
+  for(let i=0;i<NG;i++){const c=e.c[i],w=W[i];if(!w)rem+=c;else if(e.p[i]===w){pts+=c;cor++}else lost+=c}
+  return{k,e,pts,cor,lost,rem,max:pts+rem}});
+ rows.forEach(r=>{r.place=1+rows.filter(o=>o.pts>r.pts).length;r.tie=rows.some(o=>o!==r&&o.pts===r.pts)});
+ // best and worst possible finish
+ rows.forEach(r=>{let better=0,worse=0;
+  rows.forEach(o=>{if(o===r)return;let ob=o.pts,ow=o.pts;
+   for(let i=0;i<NG;i++)if(!W[i]){if(o.e.p[i]===r.e.p[i])ob+=o.e.c[i];else ow+=o.e.c[i]}
+   if(ob>r.max)better++;if(ow>r.pts)worse++});
+  r.best=1+better;r.worst=1+worse});
+ return rows.sort((a,b)=>a.place-b.place||a.e.name.localeCompare(b.e.name));
+}
+
+function runSim(W){
+ const R=results(),und=[];for(let i=0;i<NG;i++)if(!W[i])und.push(i);
+ const base=E.map((e,k)=>{let s=0;for(let i=0;i<NG;i++)if(W[i]&&e.p[i]===W[i])s+=e.c[i];return s});
+ const first=new Float64Array(N),top4=new Float64Array(N),last=new Float64Array(N),ev=new Float64Array(N);
+ // conditional money odds for focus entries per undecided game: [game][side][focus]
+ const cond=und.map(()=>[[0,0],[0,0]]),condN=und.map(()=>[0,0]);
+ const sunDone=W[SUN-1]&&R[SUN]&&R[SUN].st==='final'&&!whatIf[SUN];
+ const sc=new Float64Array(N),idx=[...Array(N).keys()],out=new Uint8Array(und.length),tie=new Float64Array(N);
+ for(let s=0;s<SIMS;s++){
+  sc.set(base);
+  for(let u=0;u<und.length;u++){const i=und[u],a=Math.random()<G[i].pA?1:0;out[u]=a;
+   for(let k=0;k<N;k++)if(pick[k][i]===a)sc[k]+=E[k].c[i]}
+  let tot=sunDone?(R[SUN].sa+R[SUN].sb):Math.max(10,Math.round(SUN_TOT+13*gauss()));
+  for(let k=0;k<N;k++){const tb=E[k].tb;const d=tb==null?1e6:(tot-tb>=0?tot-tb:5e5+tb-tot);tie[k]=d+Math.random()*.01}
+  idx.sort((x,y)=>sc[y]-sc[x]||tie[x]-tie[y]);
+  first[idx[0]]++;for(let p=0;p<4;p++){top4[idx[p]]++;ev[idx[p]]+=PRIZE[p+1]}
+  last[idx[N-1]]++;ev[idx[N-1]]+=LASTP;
+  const fin=FI.map(k=>idx.indexOf(k)<4?1:0);
+  for(let u=0;u<und.length;u++){const a=out[u];condN[u][a]++;cond[u][a][0]+=fin[0];cond[u][a][1]+=fin[1]}
+ }
+ const f=x=>Array.from(x,v=>v/SIMS);
+ return{first:f(first),top4:f(top4),last:f(last),ev:f(ev),und,cond,condN};
+}
+function gauss(){let u=0,v=0;while(!u)u=Math.random();while(!v)v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)}
+
+function nextGame(W){const now=Date.now(),R=results();return G.find(g=>!W[g.n-1]&&!(R[g.n]&&R[g.n].st==='final')&&g.ko+3.5*36e5>now)}
+
+function render(){
+ const W=winners(),rows=compute(W),done=W.filter(Boolean).length;
+ const key=W.join(',');if(key!==simKey){simKey=key;sim=null;setTimeout(()=>{if(simKey===key){sim=runSim(W);render()}},30)}
+ const byK=[];rows.forEach(r=>byK[r.k]=r);
+ // hero
+ const top=rows.filter(r=>r.place===1),wi=Object.keys(whatIf).length;
+ const ng=nextGame(W);
+ $('hero').innerHTML=`<h1>${done===0?'No games final yet':esc(top.map(r=>r.e.name).join(' and '))+(top.length>1?' share the lead':' leads')+' with '+top[0].pts+' after '+done+' of '+NG+' games'}</h1>
+ <div class="board">${FOCUS.map((f,j)=>{const r=byK[FI[j]];return`<div class="lead you"><div class="pl num">${r.tie?'T-':''}${r.place}</div><div class="nm">${f.label} <small style="opacity:.7">(${esc(r.e.name)})</small></div><div class="pts num">${r.pts}</div><div class="sub">Max ${r.max} · ${sim?pct(sim.top4[r.k])+' to finish top 4':'running odds…'}</div></div>`}).join('')}</div>
+ <div class="status"><span><i class="dot ${dbOk?'':'off'}"></i>${dbOk?'Live from ESPN'+(updatedAt?' · checked '+esc(fmtAgo(updatedAt)):''):'Connecting to live scores…'}</span>${ng?`<span>Next: ${esc(ng.a)} vs ${esc(ng.b)}, ${ng.day} ${ng.time}</span>`:''}<span>${N} entries · pays $200 / $150 / $100 / $40, plus $10 for last</span></div>`;
+ $('wibar').innerHTML=wi?`<div class="banner"><span><b>What-if mode:</b> you set ${wi} game${wi>1?'s':''}. Everything below assumes those results.</span><button class="btn acc" id="wiclear">Clear what-ifs</button></div>`:'';
+ if($('wiclear'))$('wiclear').onclick=()=>{whatIf={};render()};
+ ['all','us','games'].forEach(v=>{$('sec-'+v).hidden=v!==view;$('v-'+v).setAttribute('aria-pressed',v===view)});
+ $('q').hidden=view!=='all';
+ if(view==='all')renderAll(rows,W);else if(view==='us')renderUs(byK,W,rows);else renderGames(W);
+}
+function fmtAgo(t){const d=new Date(t);if(isNaN(d))return'';const m=Math.round((Date.now()-d)/6e4);return m<1?'just now':m<60?m+' min ago':m<1440?Math.round(m/60)+' hr ago':d.toLocaleDateString()}
+
+function chips(e,W){return`<div class="chips">${G.map((g,i)=>{const w=W[i],t=e.p[i]==='A'?g.a:g.b;return`<span class="chip ${w?(w===e.p[i]?'w':'l'):''}" title="${esc(g.bowl)}">${esc(t)} ${e.c[i]}</span>`}).join('')}</div>`}
+
+function renderAll(rows,W){
+ const ql=q.trim().toLowerCase();
+ let html=`<h2>Standings</h2><p class="note">Tap any entry to see its picks. Max is current points plus every point still in play. Top-4 odds come from ${SIMS.toLocaleString()} simulated finishes using betting-market win chances from Dec 14.</p>
+ <div class="scroll"><table><thead><tr><th>Place</th><th>Entry</th><th>Points</th><th class="hide-s">Correct</th><th>Max</th><th class="hide-s">Lost</th><th>Top 4</th><th class="hide-s">Win</th></tr></thead><tbody>`;
+ rows.forEach((r,ix)=>{const e=r.e;if(ql&&!e.name.toLowerCase().includes(ql))return;
+  const f=FI.indexOf(r.k),cut=!ql&&rows[ix+1]&&r.place<=4&&rows[ix+1].place>4;
+  html+=`<tr class="row ${f>=0?'you':''} ${r.place<=4?'money':''} ${cut?'cutline':''}" data-k="${r.k}" tabindex="0"><td class="pl">${r.tie?'T-':''}${r.place}</td><td>${esc(e.name)}${f>=0?`<span class="tag">${FOCUS[f].label}</span>`:''}${r.place===1&&W.some(Boolean)?'<span class="tag g">Leader</span>':''}</td><td><span class="bigp">${r.pts}</span></td><td class="hide-s">${r.cor}</td><td>${r.max}</td><td class="hide-s">${r.lost}</td><td>${sim?pct(sim.top4[r.k]):'…'}</td><td class="hide-s">${sim?pct(sim.first[r.k]):'…'}</td></tr>`;
+  if(open.has(r.k))html+=`<tr class="detail"><td colspan="8"><b>${esc(e.name)}</b> · ${e.paid?esc(e.paid):'Not yet paid'} · tiebreaker ${e.tb??'none'} · best possible finish ${ord(r.best)}, worst ${ord(r.worst)}${sim?` · expected winnings ${money(sim.ev[r.k])}`:''}${chips(e,W)}</td></tr>`});
+ html+='</tbody></table></div>';
+ $('sec-all').innerHTML=html;
+ $('sec-all').querySelectorAll('tr.row').forEach(tr=>{const t=()=>{const k=+tr.dataset.k;open.has(k)?open.delete(k):open.add(k);render()};tr.onclick=t;tr.onkeydown=ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();t()}}});
+}
+
+function renderUs(byK,W,rows){
+ const fourth=rows.find(r=>r.place>=4)||rows[3],lead=rows[0];
+ let html=`<h2>Elliott &amp; Frank</h2><p class="note">Where your two entries stand right now, and what they can still reach.</p><div class="cards">`;
+ FOCUS.forEach((f,j)=>{const r=byK[FI[j]];
+  const s=sim?{t4:sim.top4[r.k],w:sim.first[r.k],ev:sim.ev[r.k],l:sim.last[r.k]}:null;
+  html+=`<div class="card ${f.cls}"><h3>${f.label}</h3><div class="alias">Entry “${esc(r.e.name)}” · tiebreaker ${r.e.tb}</div>
+  <div class="place"><span class="num">${r.tie?'T-':''}${ord(r.place)}</span><span class="of">of ${N}</span></div>
+  <div class="stats">
+   <div class="stat"><div class="num">${r.pts}</div><div class="lb">points</div></div>
+   <div class="stat"><div class="num">${r.max}</div><div class="lb">max possible</div></div>
+   <div class="stat"><div class="num">${r.lost}</div><div class="lb">points lost</div></div>
+   <div class="stat"><div class="num">${r.cor}/${W.filter(Boolean).length}</div><div class="lb">correct picks</div></div>
+   <div class="stat"><div class="num">${lead.pts-r.pts>0?'−'+(lead.pts-r.pts):'0'}</div><div class="lb">behind 1st</div></div>
+   <div class="stat"><div class="num">${fourth.pts-r.pts>0?'−'+(fourth.pts-r.pts):'+'+(r.pts-fourth.pts)}</div><div class="lb">vs 4th place</div></div>
+   <div class="stat"><div class="num">${ord(r.best)}</div><div class="lb">best possible finish</div></div>
+   <div class="stat"><div class="num">${ord(r.worst)}</div><div class="lb">worst possible finish</div></div>
+   <div class="stat"><div class="num">${s?money(s.ev):'…'}</div><div class="lb">expected winnings</div></div>
+  </div>
+  <div class="meter"><i style="width:${s?Math.max(1,s.t4*100):0}%"></i></div>
+  <div class="meterlb"><span>${s?pct(s.t4):'…'} chance of top 4</span><span>${s?pct(s.w):'…'} to win · ${s?pct(s.l):'…'} last</span></div>
+  ${chips(r.e,W)}</div>`});
+ html+='</div>';
+ // differences
+ const a=E[FI[0]],b=E[FI[1]];let diff=0,dpts=0;G.forEach((g,i)=>{if(a.p[i]!==b.p[i]){diff++;if(!W[i])dpts++}});
+ html+=`<h2>Who to root for</h2><p class="note">Remaining games ranked by how much each result moves Elliott's and Frank's chances of finishing top 4. Bars show the size of the swing; swings under 2.5 points show as “Either”, since they’re within simulation noise. The two entries split on ${diff} games, ${dpts} of them still to play.</p>`;
+ if(!sim)html+='<p class="note">Running the numbers…</p>';
+ else{
+  const list=sim.und.map((i,u)=>{const g=G[i],c=sim.cond[u],n=sim.condN[u];
+   const p=(side,j)=>n[side]?c[side][j]/n[side]:0;
+   const sw=[0,1].map(j=>p(1,j)-p(0,j));return{g,i,sw,tot:Math.abs(sw[0])+Math.abs(sw[1])}})
+   .sort((x,y)=>x.g.ko-y.g.ko).filter(x=>x.tot>0.03);
+  const mx=Math.max(.01,...list.map(x=>Math.max(Math.abs(x.sw[0]),Math.abs(x.sw[1]))));
+  list.sort((x,y)=>y.tot-x.tot);
+  html+=`<div class="root"><div class="rg h"><div class="gm">Game</div><div>Elliott roots for</div><div>Frank roots for</div></div>`+list.slice(0,14).map(x=>{const g=x.g;
+   return`<div class="rg"><div class="gm">${esc(g.a)} vs ${esc(g.b)}<small>${esc(g.bowl)} · ${g.day} ${g.time}</small></div>`+FOCUS.map((f,j)=>{const s=x.sw[j],t=s>0?g.a:g.b,e=E[FI[j]];
+    return`<div class="who ${f.cls}"><b>${Math.abs(s)<0.025?'Either':esc(t)}</b> ${Math.abs(s)<0.025?'':`+${(Math.abs(s)*100).toFixed(1)} pts of top-4 odds`}<br><small>picked ${esc(e.p[x.i]==='A'?g.a:g.b)} for ${e.c[x.i]}</small><span class="sw" style="width:${Math.abs(s)/mx*100}%"></span></div>`}).join('')+'</div>'}).join('')+'</div>';
+ }
+ $('sec-us').innerHTML=html;
+}
+
+function renderGames(W){
+ const R=results();let html=`<h2>All 40 games</h2><p class="note">Pool split shows how many of the ${N} entries took each side, with their average confidence. Tap a team under an unplayed game to try a what-if result.</p>`,day='';
+ G.forEach((g,i)=>{const r=R[g.n],w=W[i],fin=r&&r.st==='final',inn=r&&r.st==='in';
+  if(g.day!==day){day=g.day;html+=`<div class="day">${g.day}</div>`}
+  let na=0,ca=0,cb=0;E.forEach(e=>{if(e.p[i]==='A'){na++;ca+=e.c[i]}else cb+=e.c[i]});const nb=N-na;
+  const tm=(t,side,sc)=>`<div class="tm ${w===side?'won':''}"><span>${esc(t)}</span><b>${sc??''}</b></div>`;
+  html+=`<div class="game"><div><div class="meta">${g.n}. ${esc(g.bowl)} · ${g.time} · ${esc(g.tv)}${inn?` · <span class="live">Live ${esc(r.detail||'')}</span>`:''}${whatIf[g.n]?' · <span class="live">What-if</span>':''}${fin?' · Final':''}</div>
+   <div class="teams">${tm(g.a,'A',r&&(fin||inn)?r.sa:null)}${tm(g.b,'B',r&&(fin||inn)?r.sb:null)}</div>
+   ${!fin?`<div class="wi" aria-label="What-if">${['A','B'].map(s=>`<button data-g="${g.n}" data-s="${s}" aria-pressed="${whatIf[g.n]===s}">${esc(s==='A'?g.a:g.b)} wins</button>`).join('')}</div>`:''}
+   <div class="admin wi"><input type="number" inputmode="numeric" id="sa${g.n}" aria-label="${esc(g.a)} score" value="${r?.sa??''}"><input type="number" inputmode="numeric" id="sb${g.n}" aria-label="${esc(g.b)} score" value="${r?.sb??''}"><button data-save="${g.n}">Save final</button>${r?`<button data-del="${g.n}">Clear</button>`:''}</div></div>
+   <div class="split">${na} took ${esc(g.a)} (avg ${na?Math.round(ca/na):0}) · ${nb} took ${esc(g.b)} (avg ${nb?Math.round(cb/nb):0})<div class="bar2"><i style="width:${na/N*100}%"></i><u></u></div>Market odds Dec 14: ${esc(g.pA>=.5?g.a:g.b)} ${Math.round(Math.max(g.pA,1-g.pA)*100)}%</div>
+   <div class="ours">${FOCUS.map((f,j)=>{const e=E[FI[j]],s=e.p[i];return`<span>${f.label}: ${esc(s==='A'?g.a:g.b)} ${e.c[i]} ${w?(w===s?'<span class="ok">✓</span>':'<span class="no">✗</span>'):''}</span>`}).join('')}</div></div>`});
+ $('sec-games').innerHTML=html;
+ $('sec-games').querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{const n=b.dataset.g,s=b.dataset.s;whatIf[n]===s?delete whatIf[n]:whatIf[n]=s;render()});
+ $('sec-games').querySelectorAll('[data-save]').forEach(b=>b.onclick=()=>saveResult(+b.dataset.save));
+ $('sec-games').querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>saveResult(+b.dataset.del,true));
+}
+
+function toast(t){const m=$('msg');m.textContent=t;m.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(()=>m.style.display='none',3500)}
+async function saveResult(n,clear){
+ if(!db){toast('Saving needs the live results connection, which isn’t available here.');return}
+ const g=G[n-1];let data;
+ if(clear)data={st:'cleared'};else{const sa=parseInt($('sa'+n).value,10),sb=parseInt($('sb'+n).value,10);
+  if(isNaN(sa)||isNaN(sb)||sa===sb){toast('Enter both scores (no ties in bowl games).');return}
+  data={st:'final',sa,sb,w:sa>sb?'A':'B',by:'manual'}}
+ try{const ref=db.doc('results/hunt');const snap=await ref.get();const cur=snap.exists?{...snap.data()}:{};
+  const games={...(cur.games||{})};games[n]=data;await ref.set({...cur,games,updatedAt:new Date().toISOString()});
+  toast(clear?'Cleared '+g.bowl:'Saved '+g.bowl+' as final')}
+ catch(e){toast('Couldn’t save. Only the page owner can enter results.')}
+}
+
+// notes
+$('notes').innerHTML=[
+ 'Picks, confidence points and tiebreakers come from Dave Hunt’s master sheet sent Dec 17 (52 entries). Each correct pick earns its confidence points.',
+ 'Scores come straight from ESPN’s public scoreboard and refresh every 2 minutes while this page is open, so standings move as soon as a game goes final. Games in progress show their live score.',
+ 'Places are shared when points are tied (shown as T-). The Sun Bowl total tiebreaker only settles ties at the end.',
+ 'Top 4, win and last-place odds come from simulating the remaining games with betting-market win chances as of Dec 14, and a Sun Bowl total around 48.5 for the tiebreaker. They are estimates, not certainties.',
+ 'Best possible finish assumes every remaining pick of that entry wins. Worst possible finish assumes every one loses.',
+ 'Hunt’s sheet shows Josh H #2 with 8 points, but that entry’s picks add up to 62 after three games, so this board shows 62.',
+ 'D F B’s confidence numbers add up to 829 instead of 820 (a 41 in place of a 32). The board scores the sheet as written.',
+ 'Hunt’s sheet lists Stanford’s Poinsettia Bowl opponent as “Oregon”; it is Oregon State.'
+].map(t=>`<li>${esc(t)}</li>`).join('');
+
+['all','us','games'].forEach(v=>$('v-'+v).onclick=()=>{view=v;try{localStorage.setItem('hunt-view',v)}catch(e){}render()});
+$('q').oninput=e=>{q=e.target.value;render()};
+function setPool(p){const h=p==='holiday';$('hunt').hidden=h;$('holiday').hidden=!h;$('tab-hunt').setAttribute('aria-selected',!h);$('tab-holiday').setAttribute('aria-selected',h);
+ if(h)$('hero').innerHTML='<h1>Holiday pool</h1><p>Picks for this pool will load here once the full sheet is available.</p>';else render()}
+$('tab-hunt').onclick=()=>{location.hash='hunt';setPool('hunt')};
+$('tab-holiday').onclick=()=>{location.hash='holiday';setPool('holiday')};
+addEventListener('hashchange',()=>setPool(location.hash==='#holiday'?'holiday':'hunt'));
+setPool(location.hash==='#holiday'?'holiday':'hunt');
+$('fsbtn').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch(e){toast('Full screen isn’t allowed here. Use “Install as app”, or press F11 in your browser.')}};
+document.addEventListener('fullscreenchange',()=>{$('fsbtn').textContent=document.fullscreenElement?'Exit full screen':'Full screen'});
+setInterval(()=>{if(!$('hunt').hidden&&view!=='games')render()},60000);
+
+const ALIAS=[[1, ["kennesaw state", "kennesaw st"], ["tulsa"]], [2, ["north texas"], ["buffalo"]], [3, ["fresno state", "fresno st"], ["south alabama"]], [4, ["uconn", "connecticut"], ["florida atlantic", "fau"]], [5, ["cincinnati"], ["alabama"]], [6, ["indiana"], ["byu", "brigham young"]], [7, ["iowa"], ["tennessee"]], [8, ["boise state", "boise st"], ["texas"]], [9, ["texas tech"], ["miami", "miami (fl)", "miami fl"]], [10, ["app state", "appalachian state", "appalachian st"], ["middle tennessee", "middle tennessee state", "mtsu"]], [11, ["western michigan"], ["texas state"]], [12, ["delaware"], ["miami (oh)", "miami oh", "miami (ohio)"]], [13, ["toledo"], ["georgia southern"]], [14, ["arizona state", "arizona st"], ["washington"]], [15, ["louisiana", "louisiana-lafayette", "ul lafayette"], ["jacksonville state", "jacksonville st"]], [16, ["utsa", "ut san antonio"], ["air force"]], [17, ["stanford"], ["oregon state", "oregon st"]], [18, ["liberty"], ["new mexico"]], [19, ["wyoming"], ["tulane"]], [20, ["san diego state", "san diego st"], ["unlv"]], [21, ["virginia"], ["northwestern"]], [22, ["james madison", "jmu"], ["pittsburgh", "pitt"]], [23, ["illinois"], ["north carolina", "unc"]], [24, ["marshall"], ["central michigan"]], [25, ["minnesota"], ["ucf", "central florida"]], [26, ["army"], ["virginia tech"]], [27, ["duke"], ["arizona"]], [28, ["east carolina"], ["south carolina"]], [29, ["oklahoma state", "oklahoma st"], ["clemson"]], [30, ["houston"], ["oregon"]], [31, ["louisville"], ["auburn"]], [32, ["penn state", "penn st"], ["kentucky"]], [33, ["florida"], ["nebraska"]], [34, ["smu"], ["ucla"]], [35, ["usc", "southern california"], ["ole miss", "mississippi"]], [36, ["baylor"], ["missouri"]], [37, ["oklahoma"], ["wisconsin"]], [38, ["memphis"], ["louisiana tech", "la tech"]], [39, ["ohio"], ["north dakota state", "north dakota st", "ndsu"]], [40, ["iowa state", "iowa st"], ["lsu"]]];
+const API='https://site.api.espn.com/apis/site/v2/sports/football/college-football/scoreboard';
+const nm=t=>new Set(['location','shortDisplayName','abbreviation','name','nickname','displayName'].map(k=>String(t[k]||'').toLowerCase().trim()).filter(Boolean));
+let cache={};try{cache=JSON.parse(localStorage.getItem('hunt-espn')||'{}')}catch(e){}
+live={...cache};
+async function poll(){
+ const now=Date.now(),days=new Set();
+ G.forEach(g=>{const r=live[g.n];if(g.ko<=now+6e5&&!(r&&r.st==='final'))days.add(g.date.replace(/-/g,''))});
+ let ok=0;
+ for(const d of days)for(const grp of ['80','81']){
+  try{const res=await fetch(API+'?dates='+d+'&groups='+grp+'&limit=400',{cache:'no-store'});if(!res.ok)continue;const js=await res.json();ok++;
+   for(const ev of js.events||[]){const c=ev.competitions?.[0]?.competitors||[];if(c.length!==2)continue;
+    for(const [n,aa,bb] of ALIAS){const s={};for(const x of c){const t=nm(x.team||{});if(aa.some(a=>t.has(a)))s.A=x;else if(bb.some(b=>t.has(b)))s.B=x}
+     if(!(s.A&&s.B))continue;const st=ev.status?.type||{};if(st.state!=='in'&&st.state!=='post')break;
+     const sa=parseInt(s.A.score||0,10),sb=parseInt(s.B.score||0,10);
+     live[n]=st.state==='post'&&st.completed?{st:'final',sa,sb,w:sa>sb?'A':'B',detail:'Final'}:{st:'in',sa,sb,detail:st.shortDetail||''};break}}}
+  catch(e){}}
+ if(ok||!days.size){dbOk=true;updatedAt=new Date().toISOString()}
+ const fin={};for(const k in live)if(live[k].st==='final')fin[k]=live[k];
+ try{localStorage.setItem('hunt-espn',JSON.stringify(fin))}catch(e){}
+ if(location.hash!=='#holiday')render();
+}
+poll();setInterval(poll,120000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)poll()});
+}
+</script>
+</body>
+</html>
