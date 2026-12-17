@@ -34,7 +34,8 @@ header{background:var(--field);color:var(--chalk);background-image:repeating-lin
 .hero p{margin:0;opacity:.88;max-width:70ch}
 .board{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px;padding:6px 0 26px}
 .lead{background:rgba(0,0,0,.22);border-radius:14px;padding:14px 16px;display:grid;grid-template-columns:auto 1fr auto;gap:4px 14px;align-items:center}
-.lead .pl{font:700 40px/1 "Barlow Condensed";color:var(--acc)}
+  .u{font-size:.42em;font-weight:600;margin-left:4px;opacity:.8;letter-spacing:.02em}
+.lead .pl{font:700 34px/1 "Barlow Condensed";color:var(--acc)}
 .lead .nm{font-weight:600;font-size:18px}
 .lead .sub{grid-column:2;font-size:14px;opacity:.8}
 .lead .pts{font:700 40px/1 "Barlow Condensed";grid-row:1/3;grid-column:3}
@@ -57,6 +58,7 @@ h2{font-size:30px;line-height:1.1;margin:28px 0 6px}
 h2:first-child{margin-top:0}
 .note{color:var(--mute);font-size:14px;margin:0 0 14px}
 table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+table.stand th{position:sticky;top:var(--navh,64px);background:var(--bg);z-index:2;box-shadow:inset 0 -2px var(--line)}
 th{font:600 13px Barlow;color:var(--mute);text-align:right;padding:8px 10px;border-bottom:2px solid var(--line);white-space:nowrap}
 td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
 th:nth-child(2),td:nth-child(2){text-align:left;width:40%}
@@ -246,8 +248,8 @@ function render(){
  // hero
  const top=rows.filter(r=>r.place===1),wi=Object.keys(whatIf).length;
  const ng=nextGame(W);
- $('hero').innerHTML=`<h1>${done===0?'No games final yet':esc(top.map(r=>r.e.name).join(' and '))+(top.length>1?' share the lead':' leads')+' with '+top[0].pts+' after '+done+' of '+NG+' games'}</h1>
- <div class="board">${FOCUS.map((f,j)=>{const r=byK[FI[j]];return`<div class="lead you"><div class="pl num">${r.tie?'T-':''}${r.place}</div><div class="nm">${f.label} <small style="opacity:.7">(${esc(r.e.name)})</small></div><div class="pts num">${r.pts}</div><div class="sub">Max ${r.max} · ${sim?pct(sim.top4[r.k])+' to finish top 4':'running odds…'}</div></div>`}).join('')}</div>
+ $('hero').innerHTML=`<h1>${done===0?'No games final yet':esc(top.map(r=>r.e.name).join(' and '))+(top.length>1?' share the lead':' leads')+' with '+top[0].pts+'<small class="u">pts</small> after '+done+' of '+NG+' games'}</h1>
+ <div class="board">${FOCUS.map((f,j)=>{const r=byK[FI[j]];return`<div class="lead you"><div class="pl num">${r.tie?'T-':''}${ord(r.place)}</div><div class="nm">${f.label}</div><div class="pts num">${r.pts}<small class="u">pts</small></div><div class="sub">Max ${r.max} · ${sim?pct(sim.top4[r.k])+' to finish top 4':'running odds…'}</div></div>`}).join('')}</div>
  <div class="status"><span><i class="dot ${dbOk?'':'off'}"></i>${dbOk?'Live from ESPN'+(updatedAt?' · checked '+esc(fmtAgo(updatedAt)):''):'Connecting to live scores…'}</span>${ng?`<span>Next: ${esc(ng.a)} vs ${esc(ng.b)}, ${ng.day} ${ng.time}</span>`:''}<span>${N} entries · pays $200 / $150 / $100 / $40, plus $10 for last</span></div>`;
  $('wibar').innerHTML=wi?`<div class="banner"><span><b>What-if mode:</b> you set ${wi} game${wi>1?'s':''}. Everything below assumes those results.</span><button class="btn acc" id="wiclear">Clear what-ifs</button></div>`:'';
  if($('wiclear'))$('wiclear').onclick=()=>{whatIf={};render()};
@@ -262,7 +264,7 @@ function chips(e,W){return`<div class="chips">${G.map((g,i)=>{const w=W[i],t=e.p
 function renderAll(rows,W){
  const ql=q.trim().toLowerCase();
  let html=`<h2>Standings</h2><p class="note">Tap any entry to see its picks. Max is current points plus every point still in play. Top-4 odds come from ${SIMS.toLocaleString()} simulated finishes using betting-market win chances from Dec 14.</p>
- <div class="scroll"><table><thead><tr><th>Place</th><th>Entry</th><th>Points</th><th class="hide-s">Correct</th><th>Max</th><th class="hide-s">Lost</th><th>Top 4</th><th class="hide-s">Win</th></tr></thead><tbody>`;
+ <div><table class="stand"><thead><tr><th>Place</th><th>Entry</th><th>Points</th><th class="hide-s">Correct</th><th>Max</th><th class="hide-s">Lost</th><th>Top 4</th><th class="hide-s">Win</th></tr></thead><tbody>`;
  rows.forEach((r,ix)=>{const e=r.e;if(ql&&!e.name.toLowerCase().includes(ql))return;
   const f=FI.indexOf(r.k),cut=!ql&&rows[ix+1]&&r.place<=4&&rows[ix+1].place>4;
   html+=`<tr class="row ${f>=0?'you':''} ${r.place<=4?'money':''} ${cut?'cutline':''}" data-k="${r.k}" tabindex="0"><td class="pl">${r.tie?'T-':''}${r.place}</td><td>${esc(e.name)}${f>=0?`<span class="tag">${FOCUS[f].label}</span>`:''}${r.place===1&&W.some(Boolean)?'<span class="tag g">Leader</span>':''}</td><td><span class="bigp">${r.pts}</span></td><td class="hide-s">${r.cor}</td><td>${r.max}</td><td class="hide-s">${r.lost}</td><td>${sim?pct(sim.top4[r.k]):'…'}</td><td class="hide-s">${sim?pct(sim.first[r.k]):'…'}</td></tr>`;
@@ -351,7 +353,7 @@ $('notes').innerHTML=[
  'Top 4, win and last-place odds come from simulating the remaining games with betting-market win chances as of Dec 14, and a Sun Bowl total around 48.5 for the tiebreaker. They are estimates, not certainties.',
  'Best possible finish assumes every remaining pick of that entry wins. Worst possible finish assumes every one loses.',
  'Hunt’s sheet shows Josh H #2 with 8 points, but that entry’s picks add up to 62 after three games, so this board shows 62.',
- 'D F B’s confidence numbers add up to 829 instead of 820 (a 41 in place of a 32). The board scores the sheet as written.',
+ 'D F B’s sheet uses 41 (on Alabama) and skips 32, so its numbers add up to 829 instead of 820. Hunt’s master sheet has the same 829, so the board scores it as written.',
  'Hunt’s sheet lists Stanford’s Poinsettia Bowl opponent as “Oregon”; it is Oregon State.'
 ].map(t=>`<li>${esc(t)}</li>`).join('');
 
@@ -361,6 +363,7 @@ function setPool(p){const h=p==='holiday';$('hunt').hidden=h;$('holiday').hidden
  if(h)$('hero').innerHTML='<h1>Holiday pool</h1><p>Picks for this pool will load here once the full sheet is available.</p>';else render()}
 $('tab-hunt').onclick=()=>{location.hash='hunt';setPool('hunt')};
 $('tab-holiday').onclick=()=>{location.hash='holiday';setPool('holiday')};
+{const nv=document.querySelector('nav.bar'),setH=()=>document.documentElement.style.setProperty('--navh',nv.offsetHeight+'px');const navRO=new ResizeObserver(setH);navRO.observe(nv);setH()}
 addEventListener('hashchange',()=>setPool(location.hash==='#holiday'?'holiday':'hunt'));
 setPool(location.hash==='#holiday'?'holiday':'hunt');
 setInterval(()=>{if(!$('hunt').hidden&&view!=='games')render()},60000);
