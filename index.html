@@ -12,7 +12,7 @@
 --bg:light-dark(#ffffff,#0b1310);--ink:light-dark(#121814,#e8eee9);--mute:light-dark(#5d6b62,#94a59a);
 --line:light-dark(#e3e8e4,#22302a);--card:light-dark(#f4f6f3,#121d18);
 --field:#0e4d34;--field2:#0a3a27;--chalk:#ffffff;--acc:#ff5b2e;--acc-t:light-dark(#fff0ea,#3a1c12);
---win:light-dark(#11804f,#4cd391);--loss:light-dark(#c2361a,#ff7b5c);--you:light-dark(#fff4d6,#33290f)}
+--dale:light-dark(#2563c9,#6ea2ff);--win:light-dark(#11804f,#4cd391);--loss:light-dark(#c2361a,#ff7b5c);--you:light-dark(#fff4d6,#33290f)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
@@ -80,7 +80,7 @@ tr.money td.pl{color:var(--acc)}
 .detail td{text-align:left;background:var(--card);white-space:normal}
 .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:16px}
 .card{background:var(--card);border-radius:16px;padding:18px 20px;border-top:6px solid var(--field)}
-.card.f{border-top-color:var(--acc)}
+.card.f{border-top-color:var(--acc)}.card.d{border-top-color:var(--dale)}
 .card h3{font-size:28px;margin:0;line-height:1.1}
 .card .alias{color:var(--mute);font-size:14px;margin-bottom:12px}
 .place{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:12px}
@@ -91,16 +91,16 @@ tr.money td.pl{color:var(--acc)}
 .stat .lb{font-size:13px;color:var(--mute);line-height:1.25}
 .meter{height:10px;border-radius:5px;background:var(--line);overflow:hidden;margin-top:14px}
 .meter i{display:block;height:100%;background:var(--field)}
-.card.f .meter i{background:var(--acc)}
+.card.f .meter i{background:var(--acc)}.card.d .meter i{background:var(--dale)}
 .meterlb{display:flex;justify-content:space-between;font-size:13px;color:var(--mute);margin-top:4px}
 .root{display:grid;gap:8px}
-.rg{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) minmax(0,1fr);gap:8px 12px;align-items:center;padding:10px 12px;border-radius:12px;background:var(--card)}
+.rg{display:grid;grid-template-columns:minmax(0,1.3fr) repeat(var(--nf,2),minmax(0,1fr));gap:8px 12px;align-items:center;padding:10px 12px;border-radius:12px;background:var(--card)}
 .rg .gm{font-weight:600;line-height:1.25}
 .rg .gm small{display:block;font-weight:400;color:var(--mute);font-size:13px}
 .rg .who{font-size:14px;line-height:1.3}
 .rg .who b{font-family:"Barlow Condensed";font-size:18px}
 .rg .who .sw{display:block;height:6px;border-radius:3px;background:var(--field);margin-top:4px}
-.rg .who.f .sw{background:var(--acc)}
+.rg .who.f .sw{background:var(--acc)}.rg .who.d .sw{background:var(--dale)}
 .rg.h{background:transparent;padding-top:0;padding-bottom:0;font-size:13px;color:var(--mute)}
 .day{font:700 22px "Barlow Condensed";margin:22px 0 8px;color:var(--mute)}
 .game{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) auto;gap:10px 16px;align-items:center;padding:12px 14px;border-radius:14px;background:var(--card);margin-bottom:8px}
@@ -130,7 +130,7 @@ details ul{color:var(--mute);font-size:15px}
 body.edit .admin{display:flex}
 .admin input{width:56px;font:16px Barlow;padding:6px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
 #msg{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-weight:600;display:none;z-index:9}
-@media(max-width:700px){.game{grid-template-columns:minmax(0,1fr)}.rg{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.rg .gm{grid-column:1/-1}.rg.h .gm{display:none}.place .num{font-size:52px}}
+@media(max-width:700px){.game{grid-template-columns:minmax(0,1fr)}.rg{grid-template-columns:repeat(var(--nf,2),minmax(0,1fr))}.rg .gm{grid-column:1/-1}.rg.h .gm{display:none}.place .num{font-size:52px}}
 @media(max-width:600px){table{font-size:14px}th,td{padding:8px 6px}.hide-s{display:none}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -151,7 +151,7 @@ body.edit .admin{display:flex}
  <nav class="bar"><div class="wrap">
   <div class="seg" role="group" aria-label="View">
    <button id="v-all" aria-pressed="true">Standings</button>
-   <button id="v-us" class="us" aria-pressed="false">Elliott &amp; Frank</button>
+   <button id="v-us" class="us" aria-pressed="false">The Guys</button>
    <button id="v-games" aria-pressed="false">Games</button>
   </div>
   <input type="search" id="q" placeholder="Find an entry" aria-label="Find an entry">
@@ -180,7 +180,8 @@ body.edit .admin{display:flex}
 {
 const D=JSON.parse(document.getElementById('pool-data').textContent);
 const G=D.games,E=D.entries,N=E.length,NG=G.length;
-const FOCUS=[{name:'Elliott W',label:'Elliott',cls:''},{name:'Frank W',label:'Frank',cls:'f'}];
+const FOCUS=[{name:'Elliott W',label:'Elliott',cls:''},{name:'Frank W',label:'Frank',cls:'f'},{name:'D F B',label:'Dale',cls:'d'}];
+const NF=FOCUS.length;document.documentElement.style.setProperty('--nf',NF);
 const FI=FOCUS.map(f=>E.findIndex(e=>e.name===f.name));
 const PRIZE={1:200,2:150,3:100,4:40},LASTP=10,SUN=34,SUN_TOT=48.5,SIMS=6000;
 const $=id=>document.getElementById(id);
@@ -219,7 +220,7 @@ function runSim(W){
  const base=E.map((e,k)=>{let s=0;for(let i=0;i<NG;i++)if(W[i]&&e.p[i]===W[i])s+=e.c[i];return s});
  const first=new Float64Array(N),top4=new Float64Array(N),last=new Float64Array(N),ev=new Float64Array(N);
  // conditional money odds for focus entries per undecided game: [game][side][focus]
- const cond=und.map(()=>[[0,0],[0,0]]),condN=und.map(()=>[0,0]);
+ const cond=und.map(()=>[new Array(NF).fill(0),new Array(NF).fill(0)]),condN=und.map(()=>[0,0]);
  const sunDone=W[SUN-1]&&R[SUN]&&R[SUN].st==='final'&&!whatIf[SUN];
  const sc=new Float64Array(N),idx=[...Array(N).keys()],out=new Uint8Array(und.length),tie=new Float64Array(N);
  for(let s=0;s<SIMS;s++){
@@ -232,7 +233,7 @@ function runSim(W){
   first[idx[0]]++;for(let p=0;p<4;p++){top4[idx[p]]++;ev[idx[p]]+=PRIZE[p+1]}
   last[idx[N-1]]++;ev[idx[N-1]]+=LASTP;
   const fin=FI.map(k=>idx.indexOf(k)<4?1:0);
-  for(let u=0;u<und.length;u++){const a=out[u];condN[u][a]++;cond[u][a][0]+=fin[0];cond[u][a][1]+=fin[1]}
+  for(let u=0;u<und.length;u++){const a=out[u];condN[u][a]++;for(let j=0;j<NF;j++)cond[u][a][j]+=fin[j]}
  }
  const f=x=>Array.from(x,v=>v/SIMS);
  return{first:f(first),top4:f(top4),last:f(last),ev:f(ev),und,cond,condN};
@@ -276,7 +277,7 @@ function renderAll(rows,W){
 
 function renderUs(byK,W,rows){
  const fourth=rows.find(r=>r.place>=4)||rows[3],lead=rows[0];
- let html=`<h2>Elliott &amp; Frank</h2><p class="note">Where your two entries stand right now, and what they can still reach.</p><div class="cards">`;
+ let html=`<h2>The Guys</h2><p class="note">Where Elliott, Frank and Dale stand right now, and what they can still reach.</p><div class="cards">`;
  FOCUS.forEach((f,j)=>{const r=byK[FI[j]];
   const s=sim?{t4:sim.top4[r.k],w:sim.first[r.k],ev:sim.ev[r.k],l:sim.last[r.k]}:null;
   html+=`<div class="card ${f.cls}"><h3>${f.label}</h3><div class="alias">Entry “${esc(r.e.name)}” · tiebreaker ${r.e.tb}</div>
@@ -297,17 +298,17 @@ function renderUs(byK,W,rows){
   ${chips(r.e,W)}</div>`});
  html+='</div>';
  // differences
- const a=E[FI[0]],b=E[FI[1]];let diff=0,dpts=0;G.forEach((g,i)=>{if(a.p[i]!==b.p[i]){diff++;if(!W[i])dpts++}});
- html+=`<h2>Who to root for</h2><p class="note">Remaining games ranked by how much each result moves Elliott's and Frank's chances of finishing top 4. Bars show the size of the swing; swings under 2.5 points show as “Either”, since they’re within simulation noise. The two entries split on ${diff} games, ${dpts} of them still to play.</p>`;
+ let diff=0,dpts=0;G.forEach((g,i)=>{if(new Set(FI.map(k=>E[k].p[i])).size>1){diff++;if(!W[i])dpts++}});
+ html+=`<h2>Who to root for</h2><p class="note">Remaining games ranked by how much each result moves each of your chances of finishing top 4. Bars show the size of the swing; swings under 2.5 points show as “Either”, since they’re within simulation noise. The three of you don’t all agree on ${diff} games, ${dpts} of them still to play.</p>`;
  if(!sim)html+='<p class="note">Running the numbers…</p>';
  else{
   const list=sim.und.map((i,u)=>{const g=G[i],c=sim.cond[u],n=sim.condN[u];
    const p=(side,j)=>n[side]?c[side][j]/n[side]:0;
-   const sw=[0,1].map(j=>p(1,j)-p(0,j));return{g,i,sw,tot:Math.abs(sw[0])+Math.abs(sw[1])}})
+   const sw=FOCUS.map((_,j)=>p(1,j)-p(0,j));return{g,i,sw,tot:sw.reduce((t,v)=>t+Math.abs(v),0)}})
    .sort((x,y)=>x.g.ko-y.g.ko).filter(x=>x.tot>0.03);
-  const mx=Math.max(.01,...list.map(x=>Math.max(Math.abs(x.sw[0]),Math.abs(x.sw[1]))));
+  const mx=Math.max(.01,...list.map(x=>Math.max(...x.sw.map(Math.abs))));
   list.sort((x,y)=>y.tot-x.tot);
-  html+=`<div class="root"><div class="rg h"><div class="gm">Game</div><div>Elliott roots for</div><div>Frank roots for</div></div>`+list.slice(0,14).map(x=>{const g=x.g;
+  html+=`<div class="root"><div class="rg h"><div class="gm">Game</div>`+FOCUS.map(f=>`<div>${f.label} roots for</div>`).join('')+`</div>`+list.slice(0,14).map(x=>{const g=x.g;
    return`<div class="rg"><div class="gm">${esc(g.a)} vs ${esc(g.b)}<small>${esc(g.bowl)} · ${g.day} ${g.time}</small></div>`+FOCUS.map((f,j)=>{const s=x.sw[j],t=s>0?g.a:g.b,e=E[FI[j]];
     return`<div class="who ${f.cls}"><b>${Math.abs(s)<0.025?'Either':esc(t)}</b> ${Math.abs(s)<0.025?'':`+${(Math.abs(s)*100).toFixed(1)} pts of top-4 odds`}<br><small>picked ${esc(e.p[x.i]==='A'?g.a:g.b)} for ${e.c[x.i]}</small><span class="sw" style="width:${Math.abs(s)/mx*100}%"></span></div>`}).join('')+'</div>'}).join('')+'</div>';
  }
