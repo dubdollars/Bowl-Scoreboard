@@ -274,7 +274,7 @@ function render(){
  const top=rows.filter(r=>r.place===1);
  const ng=nextGame(W);
  $('hero').innerHTML=`<h1>${done===0?'No games final yet':esc(top.map(r=>r.e.name).join(' and '))+(top.length>1?' share the lead':' leads')+' with '+top[0].pts+'<small class="u">pts</small> after '+done+' of '+NG+' games'}</h1>
- <div class="board">${FOCUS.map((f,j)=>{const r=byK[FI[j]];return`<div class="lead you"><div class="pl num">${r.tie?'T-':''}${ord(r.place)}</div><div class="nm">${f.label}</div><div class="pts num">${r.pts}<small class="u">pts</small></div><div class="sub">Max ${r.max} · ${sim?pct(sim.top4[r.k])+' to finish top 4':'running odds…'}</div></div>`}).join('')}</div>
+ <div class="board">${FOCUS.map((f,j)=>[f,j]).sort((x,y)=>byK[FI[x[1]]].place-byK[FI[y[1]]].place||x[1]-y[1]).map(([f,j])=>{const r=byK[FI[j]];return`<div class="lead you"><div class="pl num">${r.tie?'T-':''}${ord(r.place)}</div><div class="nm">${f.label}</div><div class="pts num">${r.pts}<small class="u">pts</small></div><div class="sub">Max ${r.max} · ${sim?pct(sim.top4[r.k])+' to finish top 4':'running odds…'}</div></div>`}).join('')}</div>
  <div class="status"><span><i class="dot ${dbOk?'':'off'}"></i>${dbOk?'Live from ESPN'+(updatedAt?' · checked '+esc(fmtAgo(updatedAt)):''):'Connecting to live scores…'}</span>${ng?`<span>Next: ${esc(ng.a)} vs ${esc(ng.b)}, ${ng.day} ${ng.time}</span>`:''}<span>${N} entries · pays $200 / $150 / $100 / $50, plus $10 for last</span></div>`;
  ['all','us','games','sim'].forEach(v=>{$('sec-'+v).hidden=v!==view;$('v-'+v).setAttribute('aria-pressed',v===view)});
  $('q').hidden=view!=='all';
