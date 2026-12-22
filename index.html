@@ -105,6 +105,14 @@ tr.money td.pl{color:var(--acc)}
 .day{font:700 22px "Barlow Condensed";margin:22px 0 8px;color:var(--mute)}
 .game{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) auto;gap:10px 16px;align-items:center;padding:12px 14px;border-radius:14px;background:var(--card);margin-bottom:8px}
 .game .meta{font-size:13px;color:var(--mute)}
+.game[data-gopen]{cursor:pointer}.game[data-gopen]:hover{outline:1px solid var(--line)}.game .more{font-size:12px;color:var(--acc);font-weight:600}
+.gd{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;border-top:1px solid var(--line);padding-top:10px;cursor:auto}
+.gd h4{margin:0 0 4px;font:600 15px/1.3 'Barlow Condensed',Barlow,sans-serif}.gd h4.w{color:var(--win)}.gd h4 small{color:var(--mute);font-weight:400}
+.gd .pr{display:grid;grid-template-columns:minmax(0,1fr) 30px 60px;gap:6px;font-size:13px;padding:2px 4px;border-radius:6px;align-items:baseline}
+.gd .pr.h{color:var(--mute);font-size:11px;text-transform:uppercase;letter-spacing:.04em}.gd .pr span:nth-child(n+2){text-align:right;font-variant-numeric:tabular-nums}
+.gd.fin .pr{grid-template-columns:minmax(0,1fr) 30px 58px 58px 34px}.gd .pr span{white-space:nowrap}.gd .pr span:first-child{overflow:hidden;text-overflow:ellipsis}
+.gd .pr.f{background:var(--you);font-weight:600}.gd .up{color:var(--win);font-weight:700}.gd .dn{color:var(--loss);font-weight:700}
+@media(max-width:700px){.gd{grid-template-columns:minmax(0,1fr)}}
 .teams{display:grid;gap:2px}
 .tm{display:flex;justify-content:space-between;gap:10px;font-weight:500}
 .tm b{font:700 20px "Barlow Condensed"}
@@ -219,7 +227,7 @@ G.forEach(g=>{const[y,m,d]=g.date.split('-').map(Number),[h,mi]=g.t.split(':').m
  g.time=((h+11)%12+1)+':'+String(mi).padStart(2,'0')+(h<12?' AM':' PM')+' ET'});
 const pick=E.map(e=>Uint8Array.from(e.p,ch=>ch==='A'?1:0));
 let live={},updatedAt=null,dbOk=false,db=null;
-let whatIf={},view='all',q='',open=new Set(),sim=null,simKey='',gview='live',sortK='place',sortD=1;
+let whatIf={},view='all',q='',open=new Set(),sim=null,simKey='',gview='live',gopen=new Set(),sortK='place',sortD=1;
 try{const v=localStorage.getItem('hunt-view');if(v)view=v}catch(e){}
 
 function results(){const r={...D.seed};for(const k in live)if(live[k])r[k]=live[k];return r}
@@ -341,21 +349,37 @@ function renderUs(byK,W,rows){
  $('sec-us').innerHTML=html;
 }
 
+function gameDetail(g,W,fin){
+ const i=g.n-1,Wb=fin?W.map((w,j)=>w&&j!==i&&G[j].ko<g.ko?w:null):W,before=[];compute(Wb).forEach(r=>before[r.k]=r);
+ let after=null;if(fin){const Wa=Wb.slice();Wa[i]=W[i];after=[];compute(Wa).forEach(r=>after[r.k]=r)}
+ const pl=r=>(r.tie?'T-':'')+ord(r.place);
+ const col=side=>{const ks=E.map((e,k)=>k).filter(k=>E[k].p[i]===side).sort((a,b)=>(after||before)[a].place-(after||before)[b].place||E[b].c[i]-E[a].c[i]);
+  const won=fin&&W[i]===side,nm=side==='A'?g.a:g.b;
+  let h=`<div><h4 class="${won?'w':''}">${esc(nm)} ${won?'✓ won':''} <small>· ${ks.length} ${ks.length===1?'entry':'entries'}</small></h4><div class="pr h"><span>Entry</span><span>Pts</span>${fin?'<span>Before</span><span>After</span><span>Move</span>':'<span>Place now</span>'}</div>`;
+  ks.forEach(k=>{const e=E[k],f=FI.indexOf(k),b=before[k];let p=pl(b);
+   if(after){const a=after[k],d=b.place-a.place;p=`${pl(b)}</span><span>${pl(a)}</span><span>${d>0?`<span class="up">▲${d}</span>`:d<0?`<span class="dn">▼${-d}</span>`:'–'}`}
+   h+=`<div class="pr ${f>=0?'f':''}"><span>${esc(e.name)}</span><span>${e.c[i]}</span><span>${p}</span></div>`});
+  return h+(ks.length?'':'<p class="note">Nobody.</p>')+'</div>'};
+ return`<div class="gd ${fin?'fin':''}">${col('A')}${col('B')}</div>`;
+}
 function renderGames(W){
  const R=results();const isFin=g=>R[g.n]&&R[g.n].st==='final',nf=G.filter(isFin).length;
- let html=`<h2>Games</h2><div class="seg sub" role="group" aria-label="Which games"><button data-gv="live" aria-pressed="${gview==='live'}">Not Complete (${NG-nf})</button><button data-gv="done" aria-pressed="${gview==='done'}">Complete (${nf})</button></div><p class="note">Pool split shows how many of the ${N} entries took each side, with their average confidence.${gview==='done'?' Most recent first.':''}</p>`,day='';
+ let html=`<h2>Games</h2><div class="seg sub" role="group" aria-label="Which games"><button data-gv="live" aria-pressed="${gview==='live'}">Not Complete (${NG-nf})</button><button data-gv="done" aria-pressed="${gview==='done'}">Complete (${nf})</button></div><p class="note">Pool split shows how many of the ${N} entries took each side, with their average confidence. Tap a game to see who picked each side${gview==='done'?' and how their place changed. Most recent first.':' and where they stand now.'}</p>`,day='';
  const list=gview==='done'?G.filter(isFin).sort((a,b)=>b.ko-a.ko):G.filter(g=>!isFin(g));
  if(!list.length)html+=`<p class="note">${gview==='done'?'No games are final yet.':'Every game is final.'}</p>`;
  list.forEach(g=>{const i=g.n-1,r=R[g.n],w=W[i],fin=r&&r.st==='final',inn=r&&r.st==='in';
   if(g.day!==day){day=g.day;html+=`<div class="day">${g.day}</div>`}
   let na=0,ca=0,cb=0;E.forEach(e=>{if(e.p[i]==='A'){na++;ca+=e.c[i]}else cb+=e.c[i]});const nb=N-na;
   const tm=(t,side,sc)=>`<div class="tm ${w===side?'won':''}"><span>${esc(t)}</span><b>${sc??''}</b></div>`;
-  html+=`<div class="game"><div><div class="meta">${g.n}. ${esc(g.bowl)} · ${g.time} · ${esc(g.tv)}${inn?` · <span class="live">Live ${esc(r.detail||'')}</span>`:''}${fin?' · Final':''}</div>
+  const op=gopen.has(g.n);
+  html+=`<div class="game" data-gopen="${g.n}" tabindex="0" role="button" aria-expanded="${op}"><div><div class="meta">${g.n}. ${esc(g.bowl)} · ${g.time} · ${esc(g.tv)}${inn?` · <span class="live">Live ${esc(r.detail||'')}</span>`:''}${fin?' · Final':''} · <span class="more">${op?'Hide picks ▲':'Who picked whom ▼'}</span></div>
    <div class="teams">${tm(g.a,'A',r&&(fin||inn)?r.sa:null)}${tm(g.b,'B',r&&(fin||inn)?r.sb:null)}</div>
    <div class="admin wi"><input type="number" inputmode="numeric" id="sa${g.n}" aria-label="${esc(g.a)} score" value="${r?.sa??''}"><input type="number" inputmode="numeric" id="sb${g.n}" aria-label="${esc(g.b)} score" value="${r?.sb??''}"><button data-save="${g.n}">Save final</button>${r?`<button data-del="${g.n}">Clear</button>`:''}</div></div>
    <div class="split">${na} took ${esc(g.a)} (avg ${na?Math.round(ca/na):0}) · ${nb} took ${esc(g.b)} (avg ${nb?Math.round(cb/nb):0})<div class="bar2"><i style="width:${na/N*100}%"></i><u></u></div>${g.fav?`<b class="spr">Opening spread: ${esc(g.fav==='A'?g.a:g.b)} −${esc(g.sp)}</b><br>`:''}Market odds Dec 14: ${esc(g.pA>=.5?g.a:g.b)} ${Math.round(Math.max(g.pA,1-g.pA)*100)}% to win</div>
-   <div class="ours">${FOCUS.map((f,j)=>{const e=E[FI[j]],s=e.p[i];return`<span>${f.label}: ${esc(s==='A'?g.a:g.b)} ${e.c[i]} ${w?(w===s?'<span class="ok">✓</span>':'<span class="no">✗</span>'):''}</span>`}).join('')}</div></div>`});
+   <div class="ours">${FOCUS.map((f,j)=>{const e=E[FI[j]],s=e.p[i];return`<span>${f.label}: ${esc(s==='A'?g.a:g.b)} ${e.c[i]} ${w?(w===s?'<span class="ok">✓</span>':'<span class="no">✗</span>'):''}</span>`}).join('')}</div>${op?gameDetail(g,W,fin):''}</div>`});
  $('sec-games').innerHTML=html;
+ $('sec-games').querySelectorAll('[data-gopen]').forEach(d=>{const t=()=>{const n=+d.dataset.gopen;gopen.has(n)?gopen.delete(n):gopen.add(n);render()};
+  d.onclick=ev=>{if(ev.target.closest('input,button,.gd'))return;t()};d.onkeydown=ev=>{if(ev.target===d&&(ev.key==='Enter'||ev.key===' ')){ev.preventDefault();t()}}});
  $('sec-games').querySelectorAll('[data-gv]').forEach(b=>b.onclick=()=>{gview=b.dataset.gv;render()});
  $('sec-games').querySelectorAll('[data-save]').forEach(b=>b.onclick=()=>saveResult(+b.dataset.save));
  $('sec-games').querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>saveResult(+b.dataset.del,true));
