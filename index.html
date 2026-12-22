@@ -163,6 +163,16 @@ body.edit .admin{display:flex}
 @media(max-width:700px){.game{grid-template-columns:minmax(0,1fr)}.rg{grid-template-columns:repeat(2,minmax(0,1fr))}.rg.h{display:none}.rg .who .nmx{display:block}.rg .gm{grid-column:1/-1}.rg.h .gm{display:none}.place .num{font-size:52px}}
 @media(max-width:600px){table{font-size:14px}th,td{padding:8px 6px}.hide-s{display:none}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+.lives{display:flex;flex-wrap:wrap;justify-content:center;gap:10px 12px;margin-top:12px}.lives:empty{display:none}
+.livebtn{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:2px 16px;width:fit-content;max-width:100%;min-height:44px;padding:6px 18px;border-radius:12px;border:2px solid #ff5b4a;background:#8f1420;color:#fff;font-size:17px;font-weight:600}
+.livebtn:hover{background:#a91a28}
+.livebtn b{font:700 24px/1 "Barlow Condensed";margin-left:4px;vertical-align:-1px}
+.livebtn .lv{display:inline-flex;align-items:center;gap:7px;font:700 18px/1 "Barlow Condensed";letter-spacing:.05em;text-transform:uppercase}
+.livebtn .lv::before{content:"";width:10px;height:10px;border-radius:50%;background:#fff;animation:pulse 1.6s infinite}
+@keyframes pulse{50%{opacity:.25}}
+@media(prefers-reduced-motion:reduce){.livebtn .lv::before{animation:none}}
+.livebtn .lt{font-weight:500;font-size:15px}.livebtn .go{color:#ffd36b;font-size:15px}
+.game{scroll-margin-top:calc(var(--navh,64px) + 14px)}
 </style>
 </head>
 <body>
@@ -272,7 +282,10 @@ function runSim(W){
 }
 function gauss(){let u=0,v=0;while(!u)u=Math.random();while(!v)v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)}
 
-function nextGame(W){const now=Date.now(),R=results();return G.find(g=>!W[g.n-1]&&!(R[g.n]&&R[g.n].st==='final')&&g.ko+3.5*36e5>now)}
+function nextGame(W){const now=Date.now(),R=results();return G.find(g=>!W[g.n-1]&&!R[g.n]&&g.ko>now)}
+const liveGames=()=>{const R=results();return G.filter(g=>R[g.n]&&R[g.n].st==='in')};
+function goToGame(n){view='games';gview='live';try{localStorage.setItem('hunt-view',view)}catch(e){}render();
+ const el=document.querySelector(`[data-gopen="${n}"]`);if(el){el.scrollIntoView({block:'start'});el.focus({preventScroll:true})}}
 
 function render(){
  const W=winners(),rows=compute(W),done=W.filter(Boolean).length;
@@ -283,7 +296,8 @@ function render(){
  const ng=nextGame(W);
  $('hero').innerHTML=`<h1>${done===0?'No games final yet':esc(top.map(r=>r.e.name).join(' and '))+(top.length>1?' share the lead':' leads')+' with '+top[0].pts+'<small class="u">pts</small> after '+done+' of '+NG+' games'}</h1>
  <div class="board">${FOCUS.map((f,j)=>[f,j]).sort((x,y)=>byK[FI[x[1]]].place-byK[FI[y[1]]].place||x[1]-y[1]).map(([f,j])=>{const r=byK[FI[j]];return`<div class="lead you"><div class="pl num">${r.tie?'T-':''}${ord(r.place)}</div><div class="nm">${f.label}</div><div class="pts num">${r.pts}<small class="u">pts</small></div><div class="sub">Max ${r.max} · ${sim?pct(sim.top4[r.k])+' to finish top 4':'running odds…'}</div></div>`}).join('')}</div>
- <div class="status"><span><i class="dot ${dbOk?'':'off'}"></i>${dbOk?'Live from ESPN'+(updatedAt?' · checked '+esc(fmtAgo(updatedAt)):''):'Connecting to live scores…'}</span>${ng?`<span>Next: ${esc(ng.a)} vs ${esc(ng.b)}, ${ng.day} ${ng.time}</span>`:''}<span>${N} entries · pays $200 / $150 / $100 / $50, plus $10 for last</span></div>`;
+ <div class="lives">${liveGames().map(g=>{const r=results()[g.n];return`<button class="livebtn" data-live="${g.n}"><span class="lv">Live now</span><span>${esc(g.a)} <b>${r.sa}</b></span><span>${esc(g.b)} <b>${r.sb}</b></span><span class="lt">${esc(r.detail||'')}</span><span class="go">See game ›</span></button>`}).join('')}</div><div class="status"><span><i class="dot ${dbOk?'':'off'}"></i>${dbOk?'Live from ESPN'+(updatedAt?' · checked '+esc(fmtAgo(updatedAt)):''):'Connecting to live scores…'}</span>${ng?`<span>Next: ${esc(ng.a)} vs ${esc(ng.b)}, ${ng.day} ${ng.time}</span>`:''}<span>${N} entries · pays $200 / $150 / $100 / $50, plus $10 for last</span></div>`;
+ $('hero').querySelectorAll('[data-live]').forEach(b=>b.onclick=()=>goToGame(+b.dataset.live));
  ['all','us','games','sim'].forEach(v=>{$('sec-'+v).hidden=v!==view;$('v-'+v).setAttribute('aria-pressed',v===view)});
  $('q').hidden=view!=='all';
  if(view==='all')renderAll(rows,W);else if(view==='us')renderUs(byK,W,rows);else if(view==='sim')renderSim();else renderGames(W);
@@ -421,7 +435,7 @@ async function saveResult(n,clear){
 // notes
 $('notes').innerHTML=[
  'Picks, confidence points and tiebreakers come from Dave Hunt’s master sheet (53 entries, including Bob Carson’s late mail-in entry, listed as CFC). 4th place assumed to be $50 with the extra entry fee. Each correct pick earns its confidence points.',
- 'Scores come straight from ESPN’s public scoreboard and refresh every 2 minutes while this page is open, so standings move as soon as a game goes final. Games in progress show their live score.',
+ 'Scores come straight from ESPN’s public scoreboard and refresh every 2 minutes while this page is open (every minute while a game is live), so standings move as soon as a game goes final. Games in progress show their live score.',
  'Places are shared when points are tied (shown as T-). The Sun Bowl total tiebreaker only settles ties at the end.',
  'Top 4, win and last-place odds come from simulating the remaining games with betting-market win chances as of Dec 14, and a Sun Bowl total around 48.5 for the tiebreaker. They are estimates, not certainties.',
  'Best possible finish assumes every remaining pick of that entry wins. Worst possible finish assumes every one loses.',
@@ -462,7 +476,7 @@ async function poll(){
  try{localStorage.setItem('hunt-espn',JSON.stringify(fin))}catch(e){}
  if(location.hash!=='#holiday')render();
 }
-poll();setInterval(poll,120000);
+poll();(function next(){setTimeout(async()=>{await poll();next()},liveGames().length?60000:120000)})();
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)poll()});
 }
 </script>
